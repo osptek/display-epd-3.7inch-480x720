@@ -47,6 +47,7 @@
 | CAD file | [`3D_3.7E6EINK_MODULE.step`](./cad/3D_3.7E6EINK_MODULE.step) |
 | CAD file | [`T037A02.SLDASM`](./cad/T037A02.SLDASM) |
 | CAD file | [`T037A02.STEP`](./cad/T037A02.STEP) |
+| Adapter materials | [`3.7寸6色墨水屏模组_适配树莓派5原理图.pdf`](./adapter/3.7%E5%AF%B86%E8%89%B2%E5%A2%A8%E6%B0%B4%E5%B1%8F%E6%A8%A1%E7%BB%84_%E9%80%82%E9%85%8D%E6%A0%91%E8%8E%93%E6%B4%BE5%E5%8E%9F%E7%90%86%E5%9B%BE.pdf) |
 | Adapter materials | [`3.7寸E6墨水屏底板原理图.pdf`](./adapter/3.7%E5%AF%B8E6%E5%A2%A8%E6%B0%B4%E5%B1%8F%E5%BA%95%E6%9D%BF%E5%8E%9F%E7%90%86%E5%9B%BE.pdf) |
 | Adapter materials | [`3.7寸墨水屏模组_适配树莓派.pdf`](./adapter/3.7%E5%AF%B8%E5%A2%A8%E6%B0%B4%E5%B1%8F%E6%A8%A1%E7%BB%84_%E9%80%82%E9%85%8D%E6%A0%91%E8%8E%93%E6%B4%BE.pdf) |
 
