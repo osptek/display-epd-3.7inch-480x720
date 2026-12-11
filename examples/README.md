@@ -10,5 +10,6 @@ They are reference code; adjust pins, backlight, touch and other settings to you
 | 例程 / Project | 平台 / Platform | 驱动 IC / Driver IC | 接口 / Interface | 说明 / Description |
 |---|---|---|---|---|
 | [`esp32s3-jd7601-spi-bringup`](./esp32s3-jd7601-spi-bringup/) | ESP32-S3 | JD7601 | SPI | 点屏测试 / bring-up test |
+| [`raspberry-pi-5_jd7601-spi-720x480`](./raspberry-pi-5_jd7601-spi-720x480/) | Raspberry Pi 5 | JD7601 | SPI | 点屏测试 / bring-up test |
 
 如有问题请联系技术支持。 / Contact technical support if you have questions.
