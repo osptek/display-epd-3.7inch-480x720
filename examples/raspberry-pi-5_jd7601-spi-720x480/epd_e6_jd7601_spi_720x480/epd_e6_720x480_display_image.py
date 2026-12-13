@@ -10,22 +10,22 @@ from PIL import Image, ImageOps
 EPD_WIDTH = 720
 EPD_HEIGHT = 480
 
-# 默认输入图片路径 (也可通过命令行参数传入: python3 epd_e6_720x480_display_image.py xxx.png)
-DEFAULT_IMAGE_PATH = "price_tag_720x480_preview.png"
+# 根据输入图片方向自动设置的【顺时针】旋转角度 (可选: 0, 90, 180, 270)
+# 竖屏图 (height > width) 默认顺时针旋转 90°；若倒立可改 270°
+PORTRAIT_ROTATE = 90
+# 横屏图 (width >= height) 默认顺时针旋转 0°；若倒立可改 180°
+LANDSCAPE_ROTATE = 0
 
 # 缩放适配模式:
-#   "fit"     -> 等比缩放并居中放入 720x480，空白处填白
 #   "fill"    -> 等比缩放并居中裁切填满 720x480
+#   "fit"     -> 等比缩放并居中放入 720x480，空白处填白
 #   "stretch" -> 直接拉伸至 720x480
-FIT_MODE = "fit"
+FIT_MODE = "fill"
 
 # 抖动模式:
 #   Image.Dither.NONE           -> 无抖动，适合线条、文字、UI、海报、价格标签
 #   Image.Dither.FLOYDSTEINBERG -> 误差扩散抖动，适合照片、渐变图
 DITHER_MODE = Image.Dither.NONE
-
-# 如需调整输出画面朝向，可设为 0, 90, 180, 270
-HW_ROTATE = 0
 
 # 是否保存量化后的本地预览图
 SAVE_PREVIEW_PNG = True
@@ -166,14 +166,24 @@ def build_e6_palette_image() -> Image.Image:
     palette = []
     for i in range(6):
         palette.extend(PALETTE_MAP[i][1])
-    # 将未使用的 7..255 槽位填充为白色，避免量化时误选无效索引
     palette.extend(list(PALETTE_MAP[1][1]) * (256 - 6))
     pal_img.putpalette(palette)
     return pal_img
 
 
+def rotate_clockwise(img: Image.Image, cw_angle: int) -> Image.Image:
+    """按顺时针角度 (0, 90, 180, 270) 旋转图像"""
+    cw_angle = cw_angle % 360
+    if cw_angle == 0:
+        return img
+    if cw_angle in (90, 180, 270):
+        ccw_angle = (360 - cw_angle) % 360
+        return img.rotate(ccw_angle, expand=True)
+    raise ValueError(f"不支持的顺时针旋转角度: {cw_angle} (仅支持 0, 90, 180, 270)")
+
+
 def prepare_rgb_canvas(image_path: str) -> Image.Image:
-    """读取图片并调整为 720x480 RGB 画布"""
+    """按输入图片为竖屏或横屏自动顺时针旋转，并调整为 720x480 RGB 画布"""
     if not os.path.exists(image_path):
         raise FileNotFoundError(f"找不到图片文件: {image_path}")
 
@@ -186,13 +196,24 @@ def prepare_rgb_canvas(image_path: str) -> Image.Image:
         else:
             rgb = src.convert("RGB")
 
+    w, h = rgb.size
+    if h > w:
+        orientation = "竖屏"
+        cw_angle = PORTRAIT_ROTATE
+    else:
+        orientation = "横屏"
+        cw_angle = LANDSCAPE_ROTATE
+
+    print(f"检测到输入图片为 {orientation} ({w}x{h})，顺时针旋转 {cw_angle}°")
+    rotated = rotate_clockwise(rgb, cw_angle)
+
     target_size = (EPD_WIDTH, EPD_HEIGHT)
     if FIT_MODE == "fit":
-        canvas = ImageOps.pad(rgb, target_size, method=Image.Resampling.LANCZOS, color=(255, 255, 255))
+        canvas = ImageOps.pad(rotated, target_size, method=Image.Resampling.LANCZOS, color=(255, 255, 255))
     elif FIT_MODE == "fill":
-        canvas = ImageOps.fit(rgb, target_size, method=Image.Resampling.LANCZOS)
+        canvas = ImageOps.fit(rotated, target_size, method=Image.Resampling.LANCZOS)
     elif FIT_MODE == "stretch":
-        canvas = rgb.resize(target_size, resample=Image.Resampling.LANCZOS)
+        canvas = rotated.resize(target_size, resample=Image.Resampling.LANCZOS)
     else:
         raise ValueError(f"不支持的 FIT_MODE: {FIT_MODE} (可选: fit, fill, stretch)")
 
@@ -204,7 +225,6 @@ def image_to_e6_4bpp(image_path: str) -> bytes:
     rgb_canvas = prepare_rgb_canvas(image_path)
     pal_template = build_e6_palette_image()
 
-    # 量化到 6 色调色板（仅使用前 6 个调色板条目）
     pal_6 = Image.new("P", (6, 1))
     pal_6.putpalette(pal_template.getpalette())
     q_img = rgb_canvas.quantize(palette=pal_6, dither=DITHER_MODE)
@@ -213,9 +233,7 @@ def image_to_e6_4bpp(image_path: str) -> bytes:
         q_img.convert("RGB").save(PREVIEW_PNG_PATH)
         print(f"已保存量化预览图: {PREVIEW_PNG_PATH}")
 
-    out_img = q_img.rotate(HW_ROTATE, expand=True) if HW_ROTATE in (90, 180, 270) else q_img
-
-    raw_indices = out_img.tobytes()
+    raw_indices = q_img.tobytes()
     lut = [PALETTE_MAP[i][0] for i in range(6)]
     buf = bytearray((EPD_WIDTH * EPD_HEIGHT) // 2)
 
@@ -228,7 +246,11 @@ def image_to_e6_4bpp(image_path: str) -> bytes:
 
 
 def main():
-    img_path = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_IMAGE_PATH
+    if len(sys.argv) < 2 or not sys.argv[1].strip():
+        print(f"用法: python3 {os.path.basename(sys.argv[0])} <图片路径>")
+        os._exit(1)
+
+    img_path = sys.argv[1]
     print(f"加载图片: {img_path} (模式: {FIT_MODE})")
     buf_4bpp = image_to_e6_4bpp(img_path)
 
