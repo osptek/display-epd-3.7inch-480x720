@@ -1,5 +1,16 @@
-# 固件 / Firmware
+# 固件引脚连接
 
-固件整理中，敬请期待。如需固件，请联系技术支持。
+ESP32-S3 通过 SPI 驱动 3.7 寸 JD7601 六色墨水屏（480×720）。引脚定义在 `main/pin_map.h`。
 
-Firmware is being prepared. Please contact technical support if you need it.
+| 屏幕信号 | ESP32-S3 | 方向 | 作用 |
+|---|---|---|---|
+| BUSY | GPIO11 | 输入 | 屏幕忙。低电平表示正在刷新，固件等到它变高再继续 |
+| CS | GPIO12 | 输出 | SPI 片选，低电平有效 |
+| DC | GPIO13 | 输出 | 数据/命令。低电平发命令，高电平发像素数据 |
+| RST | GPIO14 | 输出 | 硬件复位，低电平有效 |
+| SDA / MOSI | GPIO15 | 输出 | SPI 数据，只发不收 |
+| CLK | GPIO16 | 输出 | SPI 时钟 |
+
+没有 MISO。SPI 使用 `SPI2_HOST`，模式 0，时钟 2 MHz。
+
+屏幕的电源和地按底板接到模组对应脚，固件不控制这两根线。
